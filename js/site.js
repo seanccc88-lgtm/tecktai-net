@@ -39,6 +39,8 @@
     gtag('js', new Date());
     gtag('config', ga4, { allow_google_signals: false, allow_ad_personalization_signals: false });
     pageEvents();
+    var q = pending; pending = [];
+    q.forEach(function (e) { track(e[0], e[1]); });
     var g = d.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga4);
     d.head.appendChild(g);
   }
@@ -51,11 +53,14 @@
     if (name === 'products') return parts[i + 1] === 'search' ? 'search' : rest === 0 ? 'products_hub' : rest === 1 ? 'category' : 'product';
     return name === 'custom-and-packaging' ? 'custom' : name === 'thank-you' ? 'thank_you' : name;
   }
-  /** Send an event only after consent. cb runs when it is sent (or at once with no consent), so a page change can wait for it. */
+  /** Send an event only after consent. cb runs when it is sent (or at once with no consent), so a page change can wait for it.
+      Before consent, events wait in memory on this page only (at most 20) and are sent if the visitor accepts on this
+      page, e.g. form_start when the form is touched while the banner is still open. Nothing is stored or sent without consent. */
+  var pending = [];
   function track(name, params, cb) {
-    if (!gaOn) { if (cb) cb(); return; }
-    var done = false, fin = function () { if (!done) { done = true; if (cb) cb(); } };
     params = params || {}; params.page_type = pageType();
+    if (!gaOn) { if (ga4 && pending.length < 20) pending.push([name, params]); if (cb) cb(); return; }
+    var done = false, fin = function () { if (!done) { done = true; if (cb) cb(); } };
     if (cb) { params.event_callback = fin; setTimeout(fin, 500); }
     gtag('event', name, params);
   }
