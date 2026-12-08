@@ -575,6 +575,13 @@
   // Searchable country dropdown (FIX-1): fetched on the buyer's first scroll, tap, click or key, or 3 s after
   // load, whichever comes first, and only where a country field exists. So it never competes with the page's
   // largest image. Until it runs (and without JavaScript) the native select works.
+  // The full country list ships in a <template> after the select (ONSITE-B), so search engines do not read
+  // ~200 country names as page text. It joins the select at once, before the field can be used or enhanced.
+  Array.prototype.forEach.call(document.querySelectorAll('template[data-cbx-more]'), function (t) {
+    var sel = t.previousElementSibling;
+    if (sel && sel.tagName === 'SELECT') sel.appendChild(t.content.cloneNode(true));
+    t.parentNode.removeChild(t);
+  });
   if (document.querySelector('select[data-combobox]')) {
     var me = document.currentScript, cbxSrc = me && me.src ? me.src.replace(/site\.js([?#].*)?$/, 'combobox.js') : '/js/combobox.js';
     var cbxDone = false, cbxEvents = ['scroll', 'pointerdown', 'keydown', 'touchstart'];
