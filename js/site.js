@@ -110,6 +110,22 @@
   $$('[data-menu-close]').forEach(function (b) { b.addEventListener('click', function () { setMenu(false); }); });
   d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu && !menu.hidden && !d.querySelector('dialog[open]')) setMenu(false); });
 
+  /* Products menu in the header from 1024 px (FIX-3b): the chevron button opens and closes it, so it works on touch.
+     Esc closes it (focus back on the button), as do a tap or click outside, focus leaving it, and the mouse leaving
+     it. Mouse hover opening stays in CSS. */
+  $$('[data-dd]').forEach(function (dd) {
+    var btn = $('[data-dd-btn]', dd);
+    if (!btn) return;
+    var set = function (open) { dd.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', function () { set(!dd.classList.contains('is-open')); });
+    d.addEventListener('click', function (e) { if (dd.classList.contains('is-open') && !dd.contains(e.target)) set(false); });
+    dd.addEventListener('focusout', function (e) { if (e.relatedTarget && !dd.contains(e.relatedTarget)) set(false); });
+    dd.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') set(false); });
+    d.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && dd.classList.contains('is-open')) { set(false); btn.focus(); }
+    });
+  });
+
   /* Popovers: contact tab and tray */
   function popover(btn, panel, onToggle) {
     if (!btn || !panel) return;
@@ -135,11 +151,12 @@
     if (open) track('contact_tab_open', {});
   });
 
-  /* Home from 1024 px (R3): while the hero's proof strip is in view, the contact tab sits 16 px above it, then
-     returns to its place. A transform only, so nothing else moves. */
+  /* Home from 768 px (R3; tablets added in FIX-3b, where the tab covered "See the range →"): while the hero's proof
+     strip is in view, the contact tab sits 16 px above it, then returns to its place. A transform only, so nothing
+     else moves. Phones keep the round tab in its corner. */
   var ctabEl = $('[data-ctab]'), proofStrip = $('.hero .proof');
   if (ctabEl && proofStrip && 'IntersectionObserver' in window) {
-    var wide = window.matchMedia('(min-width: 1024px)'), stripSeen = false, ctabRaf = 0;
+    var wide = window.matchMedia('(min-width: 768px)'), stripSeen = false, ctabRaf = 0;
     var placeCtab = function () {
       ctabRaf = 0;
       var lift = 0;
